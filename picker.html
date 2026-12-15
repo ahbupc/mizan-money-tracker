@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Mizan Money Tracker — Select Google Sheet</title>
+  <style>
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #000814; color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .status {
+      text-align: center; padding: 24px; max-width: 340px;
+    }
+    .status h2 { margin: 0 0 8px; font-size: 18px; }
+    .status p { margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.5; }
+  </style>
+  <script src="https://apis.google.com/js/api.js" async defer onload="onApiLoad()" onerror="fail('Unable to load Google Picker script.')"></script>
+</head>
+<body>
+  <div class="status" id="status">
+    <h2>Opening Google Drive…</h2>
+    <p>Choose your existing Google Sheet to grant Mizan Money Tracker single-file access.</p>
+  </div>
+  <script>
+    function parseHashParams() {
+      var raw = (window.location.hash || "").replace(/^#/, "");
+      var params = {};
+      raw.split("&").forEach(function(part) {
+        if (!part) return;
+        var kv = part.split("=");
+        params[decodeURIComponent(kv[0])] = decodeURIComponent((kv[1] || "").replace(/\+/g, " "));
+      });
+      return params;
+    }
+
+    var cfg = parseHashParams();
+    var OAUTH_TOKEN = cfg.token || "";
+    var DEVELOPER_KEY = cfg.apiKey || "";
+    var APP_ID = cfg.appId || "";
+
+    function returnToApp(query) {
+      window.location.href = "mizan://picker?" + query;
+    }
+
+    function fail(msg) {
+      var el = document.getElementById("status");
+      if (el) {
+        el.innerHTML = "<h2>Picker Error</h2><p>" + msg + "</p>";
+      }
+      setTimeout(function() {
+        returnToApp("error=" + encodeURIComponent(msg));
+      }, 900);
+    }
+
+    function onApiLoad() {
+      if (!OAUTH_TOKEN || !DEVELOPER_KEY || !APP_ID) {
+        fail("Missing Picker credentials. Check GooglePickerConfig in the app.");
+        return;
+      }
+      gapi.load("picker", {
+        callback: createPicker,
+        onerror: function() { fail("Google Picker failed to initialize."); }
+      });
+    }
+
+    function createPicker() {
+      try {
+        var view = new google.picker.DocsView(google.picker.ViewId.SPREADSHEETS)
+          .setIncludeFolders(true)
+          .setMimeTypes("application/vnd.google-apps.spreadsheet");
+
+        var picker = new google.picker.PickerBuilder()
+          .setOAuthToken(OAUTH_TOKEN)
+          .setDeveloperKey(DEVELOPER_KEY)
+          .setAppId(APP_ID)
+          .setOrigin(window.location.protocol + "//" + window.location.host)
+          .addView(view)
+          .setTitle("Select your Finance Tracker Sheet")
+          .setCallback(function(data) {
+            var action = data[google.picker.Response.ACTION];
+            if (action === google.picker.Action.PICKED) {
+              var doc = data[google.picker.Response.DOCUMENTS][0];
+              var id = doc[google.picker.Document.ID] || "";
+              var name = doc[google.picker.Document.NAME] || "Google Sheet";
+              returnToApp("id=" + encodeURIComponent(id) + "&name=" + encodeURIComponent(name));
+            } else if (action === google.picker.Action.CANCEL) {
+              returnToApp("cancelled=1");
+            }
+          })
+          .build();
+
+        picker.setVisible(true);
+      } catch (e) {
+        fail(e && e.message ? e.message : "Unexpected Google Picker error.");
+      }
+    }
+  </script>
+</body>
+</html>
