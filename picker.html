@@ -2,27 +2,42 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Mizan Money Tracker — Select Google Sheet</title>
   <style>
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      background: #000814; color: #f8fafc;
+      background: #0F172A; color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
     }
     .status {
       text-align: center; padding: 24px; max-width: 340px;
     }
     .status h2 { margin: 0 0 8px; font-size: 18px; }
     .status p { margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.5; }
+    .picker-dialog {
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: 100vw !important;
+      max-height: 100vh !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    .picker-dialog-content {
+      width: 100vw !important;
+      height: 100vh !important;
+    }
   </style>
   <script src="https://apis.google.com/js/api.js" async defer onload="onApiLoad()" onerror="fail('Unable to load Google Picker script.')"></script>
 </head>
 <body>
   <div class="status" id="status">
-    <h2>Opening Google Drive…</h2>
-    <p>Choose your existing Google Sheet to grant Mizan Money Tracker single-file access.</p>
+    <h2>Opening Google Sheets…</h2>
+    <p>Choose your Google Sheet to grant Mizan Money Tracker single-file access.</p>
   </div>
   <script>
     function parseHashParams() {
@@ -69,14 +84,21 @@
     function createPicker() {
       try {
         var view = new google.picker.DocsView(google.picker.ViewId.SPREADSHEETS)
-          .setIncludeFolders(true)
+          .setIncludeFolders(false)
+          .setSelectFolderEnabled(false)
+          .setMode(google.picker.DocsViewMode.LIST)
           .setMimeTypes("application/vnd.google-apps.spreadsheet");
+
+        var w = Math.max(window.innerWidth || 360, 320);
+        var h = Math.max(window.innerHeight || 640, 480);
 
         var picker = new google.picker.PickerBuilder()
           .setOAuthToken(OAUTH_TOKEN)
           .setDeveloperKey(DEVELOPER_KEY)
           .setAppId(APP_ID)
           .setOrigin(window.location.protocol + "//" + window.location.host)
+          .enableFeature(google.picker.Feature.NAV_HIDDEN)
+          .setSize(w, h)
           .addView(view)
           .setTitle("Select your Finance Tracker Sheet")
           .setCallback(function(data) {
